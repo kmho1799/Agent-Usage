@@ -11,6 +11,7 @@
         <SolidColorBrush x:Key="DividerBrush" Color="#FF38383B"/>
         <SolidColorBrush x:Key="CodexBrush" Color="#FF79BEFF"/>
         <SolidColorBrush x:Key="ClaudeBrush" Color="#FFFF9D5C"/>
+        <SolidColorBrush x:Key="AntigravityBrush" Color="#FF82DCCB"/>
         <SolidColorBrush x:Key="SuccessBrush" Color="#FF63D58B"/>
         <SolidColorBrush x:Key="WarningBrush" Color="#FFFFC66D"/>
 

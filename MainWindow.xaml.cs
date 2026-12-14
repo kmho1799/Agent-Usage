@@ -22,14 +22,17 @@ public partial class MainWindow : Window
     private const string SettingsKeyPath = @"Software\AgentUsage";
     private const string CodexEnabledValueName = "CodexEnabled";
     private const string ClaudeEnabledValueName = "ClaudeEnabled";
+    private const string AntigravityEnabledValueName = "AntigravityEnabled";
 
     private const double CodexRowHeight = 192;
     private const double ClaudeRowHeight = 192;
+    private const double AntigravityRowHeight = 192;
     private const double DividerRowHeight = 1;
     private const double ChromeHeight = 145;
 
     private readonly CodexUsageService _codexUsageService = new();
     private readonly ClaudeUsageService _claudeUsageService = new();
+    private readonly AntigravityUsageService _antigravityUsageService = new();
     private readonly DispatcherTimer _refreshTimer;
     private readonly CancellationTokenSource _lifetime = new();
     private Forms.NotifyIcon? _trayIcon;
@@ -98,11 +101,13 @@ public partial class MainWindow : Window
             using var key = Registry.CurrentUser.OpenSubKey(SettingsKeyPath);
             CodexEnabledMenuItem.IsChecked = ReadEnabled(key, CodexEnabledValueName);
             ClaudeEnabledMenuItem.IsChecked = ReadEnabled(key, ClaudeEnabledValueName);
+            AntigravityEnabledMenuItem.IsChecked = ReadEnabled(key, AntigravityEnabledValueName);
         }
         catch (SystemException)
         {
             CodexEnabledMenuItem.IsChecked = true;
             ClaudeEnabledMenuItem.IsChecked = true;
+            AntigravityEnabledMenuItem.IsChecked = true;
         }
     }
 
@@ -116,6 +121,7 @@ public partial class MainWindow : Window
             using var key = Registry.CurrentUser.CreateSubKey(SettingsKeyPath);
             key?.SetValue(CodexEnabledValueName, CodexEnabledMenuItem.IsChecked ? 1 : 0, RegistryValueKind.DWord);
             key?.SetValue(ClaudeEnabledValueName, ClaudeEnabledMenuItem.IsChecked ? 1 : 0, RegistryValueKind.DWord);
+            key?.SetValue(AntigravityEnabledValueName, AntigravityEnabledMenuItem.IsChecked ? 1 : 0, RegistryValueKind.DWord);
         }
         catch (SystemException)
         {
@@ -127,6 +133,12 @@ public partial class MainWindow : Window
         var codexEnabled = CodexEnabledMenuItem.IsChecked;
         var claudeEnabled = ClaudeEnabledMenuItem.IsChecked;
         var dividerVisible = codexEnabled && claudeEnabled;
+        var antigravityEnabled = AntigravityEnabledMenuItem.IsChecked;
+        AntigravityPanel.Visibility = antigravityEnabled ? Visibility.Visible : Visibility.Collapsed;
+        var showAntigravityDivider = antigravityEnabled && (codexEnabled || claudeEnabled);
+        AntigravityDivider.Visibility = showAntigravityDivider ? Visibility.Visible : Visibility.Collapsed;
+        AntigravityDividerRow.Height = new GridLength(showAntigravityDivider ? DividerRowHeight : 0);
+        AntigravityRow.Height = new GridLength(antigravityEnabled ? AntigravityRowHeight : 0);
 
         CodexPanel.Visibility = codexEnabled ? Visibility.Visible : Visibility.Collapsed;
         ClaudePanel.Visibility = claudeEnabled ? Visibility.Visible : Visibility.Collapsed;
@@ -139,6 +151,8 @@ public partial class MainWindow : Window
         var height = ChromeHeight
             + (codexEnabled ? CodexRowHeight : 0)
             + (claudeEnabled ? ClaudeRowHeight : 0)
+            + (antigravityEnabled ? AntigravityRowHeight : 0)
+            + (showAntigravityDivider ? DividerRowHeight : 0)
             + (dividerVisible ? DividerRowHeight : 0);
 
         if (Math.Abs(height - Height) < 0.5)
@@ -165,7 +179,8 @@ public partial class MainWindow : Window
         var codexEnabled = CodexEnabledMenuItem.IsChecked;
         var claudeEnabled = ClaudeEnabledMenuItem.IsChecked;
 
-        if (!codexEnabled && !claudeEnabled)
+        var antigravityEnabled = AntigravityEnabledMenuItem.IsChecked;
+        if (!codexEnabled && !claudeEnabled && !antigravityEnabled)
         {
             LiveDot.Fill = (MediaBrush)FindResource("MutedTextBrush");
             LiveText.Text = "조회 안 함";
@@ -184,6 +199,9 @@ public partial class MainWindow : Window
                 : null;
             var claudeTask = claudeEnabled
                 ? _claudeUsageService.GetUsageAsync(_lifetime.Token)
+                : null;
+            var antigravityTask = antigravityEnabled
+                ? _antigravityUsageService.GetUsageAsync(_lifetime.Token)
                 : null;
 
             if (codexTask is not null)
@@ -238,6 +256,28 @@ public partial class MainWindow : Window
                     ? FormatReset(claudeTask.Result.Secondary.ResetsAt)
                     : "주간 초기화 정보 없음";
                 allAvailable &= claudeTask.Result.IsAvailable;
+            }
+
+            if (antigravityTask is not null)
+            {
+                var snapshot = await antigravityTask;
+                UpdateProvider(
+                    snapshot,
+                    AntigravityPlanText,
+                    AntigravityStatusBadge,
+                    AntigravityStatusText,
+                    AntigravityRemainingText,
+                    AntigravityWindowLabel,
+                    AntigravityResetText,
+                    AntigravityWeeklyBar,
+                    AntigravitySecondaryLabel,
+                    AntigravityWeeklyText,
+                    AntigravityArc,
+                    (MediaBrush)FindResource("AntigravityBrush"));
+                AntigravityWeeklyResetText.Text = snapshot.Secondary is not null
+                    ? FormatReset(snapshot.Secondary.ResetsAt)
+                    : "주간 초기화 정보 없음";
+                allAvailable &= snapshot.IsAvailable;
             }
 
             LiveDot.Fill = allAvailable
@@ -308,7 +348,9 @@ public partial class MainWindow : Window
         statusText.Foreground = accentBrush;
         statusBadge.Background = accentBrush == FindResource("CodexBrush")
             ? new SolidColorBrush(MediaColor.FromArgb(21, 43, 141, 255))
-            : new SolidColorBrush(MediaColor.FromArgb(21, 255, 157, 92));
+            : accentBrush == FindResource("ClaudeBrush")
+                ? new SolidColorBrush(MediaColor.FromArgb(21, 255, 157, 92))
+                : new SolidColorBrush(MediaColor.FromArgb(21, 130, 220, 203));
         statusBadge.ToolTip = null;
 
         var remaining = snapshot.Primary.RemainingPercent;

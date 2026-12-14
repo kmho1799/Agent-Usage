@@ -9,7 +9,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\agent-usage.ico</ApplicationIcon>
     <AssemblyName>AgentUsage</AssemblyName>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Product>Agent Usage</Product>
     <AssemblyTitle>Agent Usage</AssemblyTitle>
     <RootNamespace>TokenPulse</RootNamespace>
@@ -18,5 +18,6 @@
     <Resource Include="Assets\agent-usage-icon-256.png" />
     <Resource Include="Assets\codex-official.png" />
     <Resource Include="Assets\claude-official.png" />
+    <Resource Include="Assets\antigravity-official.ico" />
   </ItemGroup>
 </Project>
